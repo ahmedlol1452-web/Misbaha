@@ -23,14 +23,18 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Find Project and Build
+      - name: Extract Project
         run: |
-          PROJECT_FILE=$(find . -name settings.gradle.kts -type f -print -quit)
+          mkdir -p /tmp/source
+          unzip -q Misbaha-Android-Fixed.zip -d /tmp/source
+
+      - name: Find and Build Project
+        run: |
+          PROJECT_FILE=$(find /tmp/source -name settings.gradle.kts -type f -print -quit)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: Gradle project files not found!"
-            echo "Repository contents:"
-            find . -maxdepth 5 -type f
+            echo "Project files not found!"
+            find /tmp/source -maxdepth 5 -type f
             exit 1
           fi
 
@@ -39,9 +43,10 @@ jobs:
 
           gradle -p "$PROJECT_DIR" assembleDebug
 
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" ./app-debug.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Misbaha-APK
-          path: "**/app/build/outputs/apk/debug/app-debug.apk"
-          if-no-files-found: error
+          path: app-debug.apk
