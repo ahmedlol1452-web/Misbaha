@@ -23,16 +23,30 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract New Project
+      - name: Extract Project
         run: |
+          mkdir -p /tmp/source
           unzip -q Misbaha-Android-New.zip -d /tmp/source
 
-      - name: Build APK
-        working-directory: /tmp/source
-        run: gradle assembleDebug
+      - name: Find Project and Build
+        run: |
+          PROJECT_FILE=$(find /tmp/source -name settings.gradle.kts -type f -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: settings.gradle.kts not found"
+            find /tmp/source -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "Project found at: $PROJECT_DIR"
+
+          gradle -p "$PROJECT_DIR" assembleDebug
+
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" "$GITHUB_WORKSPACE/app-debug.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Misbaha-APK
-          path: /tmp/source/app/build/outputs/apk/debug/app-debug.apk
+          path: app-debug.apk
