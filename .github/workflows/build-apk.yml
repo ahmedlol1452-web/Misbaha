@@ -27,11 +27,34 @@ jobs:
         run: |
           unzip -q MisbahaAndroid-Source.zip -d /tmp/source
 
-      - name: Fix Java and Kotlin JVM target
+      - name: Fix JVM compatibility
         working-directory: /tmp/source/MisbahaAndroid
         run: |
-          sed -i '/compileOptions {/a\        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17' app/build.gradle.kts
-          sed -i '/android {/a\    kotlinOptions { jvmTarget = "17" }' app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+
+          settings = '''
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          '''
+
+          if "compileOptions {" not in s:
+              s = s.replace("android {", "android {\n" + settings, 1)
+
+          p.write_text(s)
+
+          if "VERSION_17" not in s or 'jvmTarget = "17"' not in s:
+              raise SystemExit("JVM 17 settings were not applied")
+          PY
 
       - name: Build APK
         working-directory: /tmp/source/MisbahaAndroid
