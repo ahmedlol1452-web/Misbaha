@@ -23,45 +23,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project
+      - name: Extract New Project
         run: |
-          unzip -q MisbahaAndroid-Source.zip -d /tmp/source
-
-      - name: Fix JVM compatibility
-        working-directory: /tmp/source/MisbahaAndroid
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          p = Path("app/build.gradle.kts")
-          s = p.read_text()
-
-          settings = '''
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          '''
-
-          if "compileOptions {" not in s:
-              s = s.replace("android {", "android {\n" + settings, 1)
-
-          p.write_text(s)
-
-          if "VERSION_17" not in s or 'jvmTarget = "17"' not in s:
-              raise SystemExit("JVM 17 settings were not applied")
-          PY
+          unzip -q Misbaha-Android-New.zip -d /tmp/source
 
       - name: Build APK
-        working-directory: /tmp/source/MisbahaAndroid
+        working-directory: /tmp/source
         run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Misbaha-APK
-          path: /tmp/source/MisbahaAndroid/app/build/outputs/apk/debug/app-debug.apk
+          path: /tmp/source/app/build/outputs/apk/debug/app-debug.apk
